@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI-Fun · Python 03 — PyTorch Basics</title>
+  <meta name="description" content="Learn PyTorch basics through a single story: training a robot barista with tensors, autograd, loss, optimizers, and a training loop." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,650&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f7f3eb;
+      --paper: #fffdf8;
+      --ink: #142033;
+      --muted: #657084;
+      --line: rgba(20, 32, 51, 0.12);
+      --blue: #2563eb;
+      --green: #188853;
+      --orange: #d97706;
+      --red: #dc2626;
+      --purple: #7c3aed;
+      --shadow: 0 18px 55px rgba(20, 32, 51, 0.12);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: radial-gradient(circle at 20% 0%, #fff6dc 0, transparent 32%), var(--bg);
+      font-family: "IBM Plex Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+
+    .page {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 34px 0 56px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 26px;
+    }
+
+    .brand {
+      font-weight: 800;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+    .brand small {
+      display: block;
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 0.78rem;
+      letter-spacing: 0;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.72);
+      border-radius: 999px;
+      padding: 8px 12px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr);
+      gap: 24px;
+      align-items: stretch;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: rgba(255, 253, 248, 0.92);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 26px;
+    }
+
+    .hero h1 {
+      font-family: "Newsreader", serif;
+      font-size: clamp(2.4rem, 5vw, 4.8rem);
+      line-height: 0.95;
+      margin: 0 0 18px;
+      letter-spacing: -0.05em;
+    }
+
+    .hero p { font-size: 1.08rem; color: #334155; margin: 0 0 18px; }
+
+    .lesson-goals {
+      display: grid;
+      gap: 10px;
+      margin: 20px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .lesson-goals li {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: rgba(37, 99, 235, 0.07);
+    }
+
+    .story-card {
+      background: linear-gradient(180deg, rgba(239, 246, 255, 0.9), rgba(255, 253, 248, 0.95));
+      margin-bottom: 24px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--blue);
+      margin-bottom: 8px;
+    }
+
+    h2, h3 {
+      font-family: "Newsreader", serif;
+      letter-spacing: -0.025em;
+      line-height: 1.05;
+      margin: 0 0 12px;
+    }
+    h2 { font-size: clamp(1.8rem, 3vw, 2.7rem); }
+    h3 { font-size: 1.55rem; }
+
+    .story-figure { margin: 20px 0 0; }
+    .story-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      box-shadow: 0 16px 42px rgba(20, 32, 51, 0.16);
+      background: white;
+    }
+    figcaption { color: var(--muted); font-size: 0.93rem; margin-top: 10px; }
+
+    .concept-map {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .concept-map div {
+      padding: 15px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    .concept-map strong { display: block; margin-bottom: 4px; color: var(--ink); }
+    .concept-map span { color: var(--muted); font-size: 0.95rem; }
+
+    .section-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .exercise {
+      position: relative;
+      overflow: hidden;
+      box-shadow: none;
+    }
+    .exercise::before {
+      content: attr(data-step);
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      background: var(--ink);
+      color: white;
+      font-weight: 800;
+    }
+
+    .analogy-callout {
+      margin: 14px 0;
+      padding: 13px 14px;
+      border-left: 4px solid var(--orange);
+      border-radius: 14px;
+      background: #fffbeb;
+      color: #5f3f0b;
+    }
+
+    .try-box {
+      margin-top: 14px;
+      border: 1px solid rgba(24, 136, 83, 0.18);
+      border-radius: 16px;
+      background: rgba(24, 136, 83, 0.06);
+      padding: 14px;
+    }
+    .try-box strong { color: var(--green); }
+
+    pre {
+      position: relative;
+      margin: 16px 0 0;
+      padding: 16px;
+      overflow-x: auto;
+      border-radius: 16px;
+      background: #101827;
+      color: #e5edf8;
+      border: 1px solid rgba(255,255,255,0.08);
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+    code { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .inline-code {
+      background: rgba(20,32,51,0.06);
+      border: 1px solid rgba(20,32,51,0.08);
+      padding: 0.12em 0.35em;
+      border-radius: 0.4em;
+    }
+
+    .full { grid-column: 1 / -1; }
+
+    .whole-story {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 18px;
+      background: #fff7ed;
+      border: 1px solid rgba(217, 119, 6, 0.16);
+    }
+    .story-step {
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: white;
+      border: 1px solid rgba(217, 119, 6, 0.18);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    .arrow { color: var(--orange); font-weight: 800; }
+
+    .quiz {
+      display: grid;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    details {
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.72);
+      padding: 13px 15px;
+    }
+    summary { cursor: pointer; font-weight: 700; }
+
+    .footer-note {
+      margin-top: 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    @media (max-width: 860px) {
+      .hero, .section-grid, .concept-map { grid-template-columns: 1fr; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .card { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="topbar">
+      <div class="brand">AI<span style="color:var(--blue)">·</span>Fun <small>Python for AI · P3</small></div>
+      <div class="pill">PyTorch Basics · Tensors · Autograd · Training Loop</div>
+    </div>
+
+    <section class="hero">
+      <div class="card">
+        <div class="eyebrow">Python 03</div>
+        <h1>PyTorch Basics through one story</h1>
+        <p>
+          In this exercise, you will train a tiny neural network by imagining a robot barista named
+          <strong>Torchy</strong> learning to make better coffee from examples, feedback, and practice.
+        </p>
+        <ul class="lesson-goals">
+          <li>✅ Turn examples into <strong>tensors</strong>, PyTorch’s number containers.</li>
+          <li>✅ Build a simple <strong>model</strong> that makes predictions.</li>
+          <li>✅ Use <strong>loss, autograd, gradients, and an optimizer</strong> to improve the model.</li>
+          <li>✅ Run the full <strong>training loop</strong>: predict → measure → learn → repeat.</li>
+        </ul>
+      </div>
+      <aside class="card">
+        <h3>The one-line idea</h3>
+        <p>
+          PyTorch helps us teach a model the way a coach teaches a beginner: show examples, let it try,
+          measure the mistake, explain what to adjust, and repeat until it improves.
+        </p>
+        <div class="whole-story" aria-label="The whole PyTorch training story">
+          <span class="story-step">Data</span><span class="arrow">→</span>
+          <span class="story-step">Tensor</span><span class="arrow">→</span>
+          <span class="story-step">Model</span><span class="arrow">→</span>
+          <span class="story-step">Prediction</span><span class="arrow">→</span>
+          <span class="story-step">Loss</span><span class="arrow">→</span>
+          <span class="story-step">Autograd</span><span class="arrow">→</span>
+          <span class="story-step">Optimizer</span><span class="arrow">→</span>
+          <span class="story-step">Repeat</span>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card story-card">
+      <div class="eyebrow">Story Mode</div>
+      <h2>Teaching Torchy the robot barista</h2>
+      <p>
+        Alex gives Torchy examples of coffee recipes and customer ratings. Torchy starts with random beliefs,
+        makes guesses, receives a mistake score, and slowly adjusts its recipe rules.
+      </p>
+      <figure class="story-figure">
+        <img src="pytorch-robot-barista-story.png" alt="Comic-style infographic explaining PyTorch basics through a robot barista learning to make coffee" />
+        <figcaption>
+          The visual story: data → tensors → model → forward pass → loss → autograd → gradients → optimizer → training loop → better model.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="card">
+      <h2>Translate the story into PyTorch</h2>
+      <div class="concept-map">
+        <div><strong>Data</strong><span>Past coffee recipes and ratings.</span></div>
+        <div><strong>Tensor</strong><span>Organized recipe cards made of numbers.</span></div>
+        <div><strong>Model</strong><span>Torchy’s robot brain.</span></div>
+        <div><strong>Weights &amp; bias</strong><span>Torchy’s current recipe rules.</span></div>
+        <div><strong>Forward pass</strong><span>Torchy makes a rating guess.</span></div>
+        <div><strong>Loss</strong><span>How wrong the guess was.</span></div>
+        <div><strong>Autograd</strong><span>The detective that finds what caused the mistake.</span></div>
+        <div><strong>Gradient</strong><span>The direction each rule should move.</span></div>
+        <div><strong>Optimizer</strong><span>The coach that updates the rules safely.</span></div>
+      </div>
+    </section>
+
+    <section class="section-grid">
+      <article class="card exercise" data-step="1">
+        <h3>Data: examples from the world</h3>
+        <p>Alex records recipes and ratings. The inputs are espresso, milk, and sugar. The output is the customer rating.</p>
+        <div class="analogy-callout"><strong>Story reminder:</strong> These are Torchy’s practice orders.</div>
+        <pre><code>recipes = [
+    [2.0, 200.0, 1.0],  # espresso, milk, sugar
+    [1.0, 100.0, 0.0],
+    [2.0, 150.0, 1.0],
+    [1.0,  50.0, 0.0]
+]
+ratings = [9.0, 6.0, 8.0, 5.0]</code></pre>
+        <div class="try-box"><strong>Try it:</strong> Add one more recipe and rating. What should Torchy learn from it?</div>
+      </article>
+
+      <article class="card exercise" data-step="2">
+        <h3>Tensors: PyTorch’s number containers</h3>
+        <p>PyTorch works with tensors. A tensor is like a clean, structured recipe card full of numbers.</p>
+        <div class="analogy-callout"><strong>Story reminder:</strong> Torchy cannot learn from messy notes; it needs organized number cards.</div>
+        <pre><code>import torch
+
+X = torch.tensor(recipes)
+y = torch.tensor(ratings).view(-1, 1)
+
+print(X.shape)  # 4 rows, 3 input features
+print(y.shape)  # 4 rows, 1 answer each</code></pre>
+      </article>
+
+      <article class="card exercise" data-step="3">
+        <h3>Model: Torchy’s tiny brain</h3>
+        <p>The model takes a recipe and predicts a rating. At first, its weights and bias are random.</p>
+        <div class="analogy-callout"><strong>Story reminder:</strong> The weights and bias are Torchy’s current recipe instincts.</div>
+        <pre><code>import torch.nn as nn
+
+model = nn.Linear(in_features=3, out_features=1)
+print(model.weight)
+print(model.bias)</code></pre>
+      </article>
+
+      <article class="card exercise" data-step="4">
+        <h3>Forward pass: making a guess</h3>
+        <p>A forward pass sends the recipe through the model and gets a prediction.</p>
+        <div class="analogy-callout"><strong>Story reminder:</strong> Torchy makes the coffee and guesses the customer rating.</div>
+        <pre><code>pred = model(X)
+print(pred)</code></pre>
+        <div class="try-box"><strong>Notice:</strong> The first predictions may look bad. That is normal because the model has not trained yet.</div>
+      </article>
+
+      <article class="card exercise" data-step="5">
+        <h3>Loss: how wrong was the guess?</h3>
+        <p>Loss compares Torchy’s predicted ratings with the real ratings.</p>
+        <div class="analogy-callout"><strong>Story reminder:</strong> Alex tastes the coffee and writes down how far Torchy was from the target.</div>
+        <pre><code>import torch.nn.functional as F
+
+loss = F.mse_loss(pred, y)
+print(loss.item())</code></pre>
+      </article>
+
+      <article class="card exercise" data-step="6">
+        <h3>Autograd: the mistake detective</h3>
+        <p>Autograd works backward through the calculation and computes gradients for each parameter.</p>
+        <div class="analogy-callout"><strong>Story reminder:</strong> The detective finds which recipe rule caused the bad coffee.</div>
+        <pre><code>loss.backward()
+
+print(model.weight.grad)
+print(model.bias.grad)</code></pre>
+      </article>
+
+      <article class="card exercise" data-step="7">
+        <h3>Optimizer: the coach</h3>
+        <p>The optimizer uses gradients to update the model’s weights and bias in small steps.</p>
+        <div class="analogy-callout"><strong>Story reminder:</strong> The coach says: “A little less espresso, a little more milk, then try again.”</div>
+        <pre><code>optimizer = torch.optim.SGD(model.parameters(), lr=0.00001)
+
+optimizer.step()
+optimizer.zero_grad()</code></pre>
+      </article>
+
+      <article class="card exercise" data-step="8">
+        <h3>Training loop: repeat, improve, succeed</h3>
+        <p>Training means repeating the same cycle many times until the loss goes down.</p>
+        <div class="analogy-callout"><strong>Story reminder:</strong> Every epoch is another practice round at the coffee shop.</div>
+        <pre><code>for epoch in range(1000):
+    pred = model(X)                 # 1. forward pass
+    loss = F.mse_loss(pred, y)      # 2. measure mistake
+
+    optimizer.zero_grad()           # 3. clear old gradients
+    loss.backward()                 # 4. compute new gradients
+    optimizer.step()                # 5. update weights
+
+    if epoch % 100 == 0:
+        print(f"Epoch {epoch} | Loss: {loss.item():.4f}")</code></pre>
+      </article>
+
+      <article class="card exercise full" data-step="9">
+        <h3>Put it all together</h3>
+        <p>This is the full mini exercise. Run it, then change the data, learning rate, or number of epochs.</p>
+        <pre><code>import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+# 1. Data: recipe examples
+X = torch.tensor([
+    [2.0, 200.0, 1.0],
+    [1.0, 100.0, 0.0],
+    [2.0, 150.0, 1.0],
+    [1.0,  50.0, 0.0]
+])
+y = torch.tensor([9.0, 6.0, 8.0, 5.0]).view(-1, 1)
+
+# 2. Model: Torchy's tiny brain
+model = nn.Linear(in_features=3, out_features=1)
+
+# 3. Optimizer: the coach
+optimizer = torch.optim.SGD(model.parameters(), lr=0.00001)
+
+# 4. Training loop
+for epoch in range(1000):
+    pred = model(X)
+    loss = F.mse_loss(pred, y)
+
+    optimizer.zero_grad()
+    loss.backward()
+    optimizer.step()
+
+    if epoch % 100 == 0:
+        print(f"Epoch {epoch:4d} | Loss: {loss.item():.4f}")
+
+# 5. Try a new recipe
+new_recipe = torch.tensor([[2.0, 175.0, 1.0]])
+print("Predicted rating:", model(new_recipe).item())</code></pre>
+      </article>
+    </section>
+
+    <section class="card" style="margin-top: 18px;">
+      <h2>Check your understanding</h2>
+      <div class="quiz">
+        <details>
+          <summary>In the robot barista story, what is a tensor?</summary>
+          <p>A tensor is the organized recipe card: numbers arranged in a format PyTorch can calculate with.</p>
+        </details>
+        <details>
+          <summary>What does <code>loss.backward()</code> do?</summary>
+          <p>It asks autograd to work backward from the mistake and calculate gradients for the model’s parameters.</p>
+        </details>
+        <details>
+          <summary>Why do we call <code>optimizer.zero_grad()</code>?</summary>
+          <p>Gradients accumulate by default in PyTorch. We clear old gradients before computing the next practice round.</p>
+        </details>
+        <details>
+          <summary>What is the training loop in one sentence?</summary>
+          <p>Make a prediction, measure the mistake, compute gradients, update the model, and repeat.</p>
+        </details>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Key takeaway: PyTorch learning is not magic. It is structured practice: data, prediction, feedback, adjustment, and repetition.
+    </p>
+  </main>
+</body>
+</html>
